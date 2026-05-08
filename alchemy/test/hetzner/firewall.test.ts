@@ -12,19 +12,19 @@ const test = alchemy.test(import.meta, {
 });
 
 describe("Hetzner Firewall", () => {
-  test("create, update, and delete a firewall", async (scope) => {
-    const firewallId = `${BRANCH_PREFIX}-fw-test`;
+  test("create with rules, update rules, delete", async (scope) => {
+    const firewallId = `${BRANCH_PREFIX}-fw-crud`;
     let firewall: Firewall | undefined;
 
     try {
-      // Create
+      // Create with an allow-HTTP inbound rule
       firewall = await Firewall(firewallId, {
         name: `${BRANCH_PREFIX}-firewall`,
         rules: [
           {
             direction: "in",
             protocol: "tcp",
-            port: "22",
+            port: "80",
             sourceIps: ["0.0.0.0/0", "::/0"],
           },
         ],
@@ -37,22 +37,22 @@ describe("Hetzner Firewall", () => {
       expect(firewall.rules).toHaveLength(1);
       expect(firewall.rules[0].direction).toBe("in");
       expect(firewall.rules[0].protocol).toBe("tcp");
-      expect(firewall.rules[0].port).toBe("22");
+      expect(firewall.rules[0].port).toBe("80");
 
-      // Update — add an HTTP rule
+      // Update — add HTTPS rule
       firewall = await Firewall(firewallId, {
         name: `${BRANCH_PREFIX}-firewall`,
         rules: [
           {
             direction: "in",
             protocol: "tcp",
-            port: "22",
+            port: "80",
             sourceIps: ["0.0.0.0/0", "::/0"],
           },
           {
             direction: "in",
             protocol: "tcp",
-            port: "80",
+            port: "443",
             sourceIps: ["0.0.0.0/0", "::/0"],
           },
         ],
@@ -60,6 +60,58 @@ describe("Hetzner Firewall", () => {
       });
 
       expect(firewall.rules).toHaveLength(2);
+      const ports = firewall.rules.map((r) => r.port);
+      expect(ports).toContain("80");
+      expect(ports).toContain("443");
+    } finally {
+      await destroy(scope);
+      if (firewall?.id) {
+        await assertFirewallDeleted(firewall.id);
+      }
+    }
+  });
+
+  test("replace all rules on update", async (scope) => {
+    const firewallId = `${BRANCH_PREFIX}-fw-replace`;
+    let firewall: Firewall | undefined;
+
+    try {
+      // Create with HTTP and HTTPS rules
+      firewall = await Firewall(firewallId, {
+        name: `${BRANCH_PREFIX}-firewall-replace`,
+        rules: [
+          {
+            direction: "in",
+            protocol: "tcp",
+            port: "80",
+            sourceIps: ["0.0.0.0/0", "::/0"],
+          },
+          {
+            direction: "in",
+            protocol: "tcp",
+            port: "443",
+            sourceIps: ["0.0.0.0/0", "::/0"],
+          },
+        ],
+      });
+
+      expect(firewall.rules).toHaveLength(2);
+
+      // Replace all rules with only SSH — old rules must be gone
+      firewall = await Firewall(firewallId, {
+        name: `${BRANCH_PREFIX}-firewall-replace`,
+        rules: [
+          {
+            direction: "in",
+            protocol: "tcp",
+            port: "22",
+            sourceIps: ["10.0.0.0/8"],
+          },
+        ],
+      });
+
+      expect(firewall.rules).toHaveLength(1);
+      expect(firewall.rules[0].port).toBe("22");
     } finally {
       await destroy(scope);
       if (firewall?.id) {
