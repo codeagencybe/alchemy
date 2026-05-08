@@ -167,6 +167,10 @@
     "./vercel": {
       "bun": "./src/vercel/index.ts",
       "import": "./lib/vercel/index.js"
+    },
+    "./hetzner": {
+      "bun": "./src/hetzner/index.ts",
+      "import": "./lib/hetzner/index.js"
     }
   },
   "scripts": {
