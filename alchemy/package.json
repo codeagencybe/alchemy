@@ -164,6 +164,10 @@
       "bun": "./src/util/index.ts",
       "import": "./lib/util/index.js"
     },
+    "./hetzner": {
+      "bun": "./src/hetzner/index.ts",
+      "import": "./lib/hetzner/index.js"
+    },
     "./vercel": {
       "bun": "./src/vercel/index.ts",
       "import": "./lib/vercel/index.js"
